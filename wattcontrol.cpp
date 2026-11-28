@@ -138,3 +138,130 @@ string solicitarTextoValidado(const string& mensaje) {
 }
 
 // CLASES DEL SISTEMA WATTCONTROL
+
+class Carga {
+protected:
+    string nombre;
+    float potenciaKW;
+    bool encendida;
+    int horasUso;
+
+public:
+    Carga(string nombreCarga, float potencia)
+        : nombre(nombreCarga), potenciaKW(potencia), encendida(false), horasUso(0) {}
+    virtual ~Carga() = default;
+
+    virtual bool debeEncender(int hora, float precio, float nivel) = 0;
+    virtual bool esCritica() const = 0;
+    virtual int getHorasMinimas() const { return 0; }
+
+    void encender() {
+        encendida = true;
+        ++horasUso;
+    }
+
+    void apagar() { encendida = false; }
+    void establecerEstado(bool nuevoEstado) { encendida = nuevoEstado; }
+    void reiniciarHoras() { horasUso = 0; encendida = false; }
+
+    float costoHora(float precio) const {
+        return encendida ? costo(potenciaKW, precio) : 0.0f;
+    }
+
+    string getNombre() const { return nombre; }
+    float getPotencia() const { return potenciaKW; }
+    int getHorasUso() const { return horasUso; }
+    bool isEncendida() const { return encendida; }
+};
+
+class CargaCritica : public Carga {
+public:
+    CargaCritica(string nombreCarga, float potencia) : Carga(nombreCarga, potencia) {}
+
+
+    bool esCritica() const override { return true; }
+
+
+    bool debeEncender(int hora, float precio, float nivel) override {
+        (void)hora;
+        (void)precio;
+        (void)nivel;
+        return true;
+    }
+};
+
+class CargaAplazable : public Carga {
+private:
+    int horasMinimas;
+
+public:
+    CargaAplazable(string nombreCarga, float potencia, int hMin = 5)
+        : Carga(nombreCarga, potencia), horasMinimas(hMin) {}
+
+    bool debeEncender(int hora, float precio, float nivel) override {
+        bool horaPico = (hora >= PICO_INICIO && hora <= PICO_FIN);
+        return !horaPico && precio < PRECIO_BARATO &&
+               nivel >= NIVEL_CRITICO && nivel < NIVEL_OBJETIVO;
+    }
+
+    bool esCritica() const override { return false; }
+    int getHorasMinimas() const override { return horasMinimas; }
+};
+
+class Medidor {
+private:
+    float kWh;
+    float costoAcumulado;
+
+public:
+    Medidor() : kWh(0.0f), costoAcumulado(0.0f) {}
+
+    void reiniciar() {
+        kWh = 0.0f;
+        costoAcumulado = 0.0f;
+    }
+
+    void registrar(float potencia, float precio) {
+        kWh += potencia;
+        costoAcumulado += costo(potencia, precio);
+    }
+
+    float getKWh() const { return kWh; }
+    float getCosto() const { return costoAcumulado; }
+};
+
+class Mercado {
+private:
+    // Matriz Anexo B: Precios reales XM del 21 al 27 de septiembre de 2026
+    float PRECIOS[7][24] = {
+        {398,398,461,502,502,511,511,502,511,502,511,565,565,565,596,596,753,753,1093,1093,884,753,596,565},
+        {415,415,421,499,499,538,538,510,499,499,538,573,538,573,661,712,1040,712,1611,837,860,712,661,661},
+        {463,465,465,465,465,467,465,467,465,465,465,465,465,465,504,648,656,656,1612,1273,940,656,648,580},
+        {569,569,569,569,569,569,569,569,569,495,569,569,569,569,712,712,712,712,1601,1601,928,712,712,712},
+        {526,526,526,526,526,537,537,642,537,537,537,642,537,970,970,970,970,970,1603,1603,970,970,970,833},
+        {584,584,598,603,603,640,640,603,598,598,598,705,705,705,705,705,705,705,1602,751,705,705,640,598},
+        {456,570,518,609,609,609,570,456,456,456,456,456,456,456,609,609,641,644,890,890,890,817,644,620}
+    };
+
+public:
+    Mercado() {}
+
+    float precioHora(int dia, int hora) const {
+        if (dia >= 0 && dia < DIAS_SEMANA && hora >= 0 && hora < HORAS_DIA) {
+            return PRECIOS[dia][hora];
+        }
+        throw out_of_range("Dia u hora fuera del rango de la matriz de precios.");
+    }
+
+    float precioHora(int hora) const {
+        return precioHora(0, hora);
+    }
+
+    void copiarPrecios(float destino[7][24]) const {
+        for (int d = 0; d < DIAS_SEMANA; ++d) {
+            for (int h = 0; h < HORAS_DIA; ++h) {
+                destino[d][h] = PRECIOS[d][h];
+            }
+        }
+    }
+};
