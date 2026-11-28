@@ -265,3 +265,60 @@ public:
         }
     }
 };
+
+class Negocio {
+private:
+    string nombre;
+    string responsable;
+    Medidor medidor;
+    Carga* cargas[MAX_CARGAS];
+    int cantidadCargas;
+    Mercado* mercado;
+
+    // Matrices de costos [7][24]
+    float costosConGestor[7][24];
+    float costosSinGestor[7][24];
+    float costosDiariosConGestor[7];
+    float costosDiariosSinGestor[7];
+    int diasConHorasMinimas[MAX_CARGAS];
+
+    bool semanaSimulada;
+
+
+    void aplicarLimitePotencia(bool decisiones[], float& potenciaPretendida) const {
+        while (potenciaPretendida > POTENCIA_CONTRATADA) {
+            int idxMayor = -1;
+            float mayorPotencia = -1.0f;
+            for (int i = 0; i < cantidadCargas; ++i) {
+                if (decisiones[i] && !cargas[i]->esCritica() &&
+                    cargas[i]->getPotencia() > mayorPotencia) {
+                    mayorPotencia = cargas[i]->getPotencia();
+                    idxMayor = i;
+                }
+            }
+            if (idxMayor == -1) {
+                break;
+            }
+            decisiones[idxMayor] = false;
+            potenciaPretendida -= mayorPotencia;
+        }
+    }
+
+public:
+    Negocio(string nombreNegocio, string responsableNegocio, Mercado* mercadoNegocio)
+        : nombre(nombreNegocio), responsable(responsableNegocio), cantidadCargas(0),
+          mercado(mercadoNegocio), semanaSimulada(false) {
+
+
+        for (int d = 0; d < 7; ++d) {
+            costosDiariosConGestor[d] = 0.0f;
+            costosDiariosSinGestor[d] = 0.0f;
+            for (int h = 0; h < 24; ++h) {
+                costosConGestor[d][h] = 0.0f;
+                costosSinGestor[d][h] = 0.0f;
+            }
+        }
+        for (int i = 0; i < MAX_CARGAS; ++i) {
+            diasConHorasMinimas[i] = 0;
+        }
+    }
