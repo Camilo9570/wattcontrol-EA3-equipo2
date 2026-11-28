@@ -532,3 +532,111 @@ public:
         }
     }
 };
+
+
+
+int leerEntero(const string& mensaje, int minimo, int maximo) {
+    int valor;
+    do {
+        cout << mensaje;
+        cin >> valor;
+        if (cin.fail()) {
+            cin.clear();
+            cin.ignore(10000, '\n');
+            valor = minimo - 1;
+        }
+        if (valor < minimo || valor > maximo) {
+            cout << "  [ERROR] Rango permitido: " << minimo << " a " << maximo << ".\n";
+        }
+    } while (valor < minimo || valor > maximo);
+    return valor;
+}
+
+
+float leerPrecio() {
+    float precio;
+    do {
+        cout << "Precio de energia (COP/kWh, mayor a 0): ";
+        cin >> precio;
+        if (cin.fail()) {
+            cin.clear();
+            cin.ignore(10000, '\n');
+            precio = 0.0f;
+        }
+        if (precio <= 0.0f) cout << "  [ERROR] El precio debe ser mayor que 0.\n";
+    } while (precio <= 0.0f);
+    return precio;
+}
+
+
+int main() {
+    srand(SEMILLA);
+
+
+    cout << "        WATTCONTROL     \n";
+
+
+    string nombreNegocio = solicitarTextoValidado("Ingrese el Nombre del Negocio: ");
+    string nombreResponsable = solicitarTextoValidado("Ingrese el Nombre del Responsable: ");
+
+
+    Mercado mercado;
+
+
+    CargaCritica ordenadora("Ordenadora electrica", POTENCIA_ORDENADORA);
+    CargaCritica refrigerador("Refrigerador de leche", POTENCIA_REFRIGERADOR);
+    CargaAplazable riego("Bomba de riego", POTENCIA_BOMBA_RIEGO, 5);
+
+
+    Negocio negocio(nombreNegocio, nombreResponsable, &mercado);
+    negocio.agregarCarga(&ordenadora);
+    negocio.agregarCarga(&refrigerador);
+    negocio.agregarCarga(&riego);
+
+
+    negocio.mostrar();
+
+
+    int opcion;
+    int hora = 6;
+    float precio = 500.0f;
+    float nivel = 50.0f;
+
+
+    do {
+        cout << "\n MENU PRINCIPAL WATTCONTROL \n"
+             << "1. Ingresar lectura manual (hora, precio, embalse)\n"
+             << "2. Evaluar decision de cargas (lectura manual)\n"
+             << "3. Simular la semana real completa (7 dias x 24 h - Anexo B)\n"
+             << "4. Ver reporte semanal de ahorro y proyeccion\n"
+             << "0. Salir\n";
+        opcion = leerEntero("Seleccione una opcion: ", 0, 4);
+
+
+        switch (opcion) {
+            case 1:
+                hora = leerEntero("Hora (0 a 23): ", 0, 23);
+                precio = leerPrecio();
+                nivel = static_cast<float>(leerEntero("Nivel embalse (0 a 100 %): ", 0, 100));
+                cout << "  [OK] Lectura manual guardada exitosamente.\n";
+                break;
+            case 2:
+                negocio.evaluar(hora, precio, nivel);
+                break;
+            case 3:
+                negocio.simularSemanaReal(nivel);
+                break;
+            case 4:
+                negocio.presentarReporteSemanal();
+                break;
+            case 0:
+                cout << "\nGracias por utilizar WattControl. Hasta luego.\n";
+                break;
+            default:
+                cout << "Opcion invalida.\n";
+        }
+    } while (opcion != 0);
+
+
+    return 0;
+}
