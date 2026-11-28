@@ -453,3 +453,82 @@ public:
         cout << "\n[OK] Simulacion de la semana real completada exitosamente.\n";
     }
 
+
+    void presentarReporteSemanal() const {
+        if (!semanaSimulada) {
+            cout << "\n[!] Debe ejecutar primero la simulacion de la semana (Opcion 3).\n";
+            return;
+        }
+
+
+        float totalConGestor = costoSemana(costosConGestor);
+        float totalSinGestor = costoSemana(costosSinGestor);
+        float ahorroSemanal = totalSinGestor - totalConGestor;
+        float porcentajeAhorro = (totalSinGestor > 0) ? (ahorroSemanal / totalSinGestor * 100.0f) : 0.0f;
+        float proyeccionMensual = ahorroSemanal * 4.0f;
+
+
+        int dMasCaro = diaMasCaro(costosDiariosConGestor);
+
+
+        float preciosMatriz[7][24];
+        mercado->copiarPrecios(preciosMatriz);
+        int dMaxPrecio, hMaxPrecio;
+        float maxPrecioVal;
+        horaMasCaraSemana(preciosMatriz, dMaxPrecio, hMaxPrecio, maxPrecioVal);
+
+
+        cout << "                 REPORTE SEMANAL DE ENERGIA - WATTCONTROL            \n";
+        cout << "  Negocio: " << nombre << "\n";
+        cout << "  Responsable: " << responsable << "\n";
+
+
+        cout << setw(15) << left << "Dia"
+             << setw(18) << right << "Sin Gestor (COP)"
+             << setw(18) << right << "Con Gestor (COP)"
+             << setw(15) << right << "Ahorro (COP)" << "\n";
+
+
+        for (int d = 0; d < DIAS_SEMANA; ++d) {
+            float ahorroDia = costosDiariosSinGestor[d] - costosDiariosConGestor[d];
+            cout << setw(15) << left << NOMBRES_DIAS[d]
+                 << setw(18) << right << fixed << setprecision(0) << costosDiariosSinGestor[d]
+                 << setw(18) << right << fixed << setprecision(0) << costosDiariosConGestor[d]
+                 << setw(15) << right << fixed << setprecision(0) << ahorroDia << "\n";
+        }
+
+
+        cout << setw(15) << left << "TOTAL SEMANA"
+             << setw(18) << right << fixed << setprecision(0) << totalSinGestor
+             << setw(18) << right << fixed << setprecision(0) << totalConGestor
+             << setw(15) << right << fixed << setprecision(0) << ahorroSemanal << "\n";
+
+
+        cout << "\n HALLAZGOS Y METRICAS CLAVE \n";
+        cout << "  * Dia mas caro de la semana: " << NOMBRES_DIAS[dMasCaro]
+             << " con gestor (" << fixed << setprecision(0)
+             << costosDiariosConGestor[dMasCaro] << " COP; sin gestor: "
+             << costosDiariosSinGestor[dMasCaro] << " COP)\n";
+        cout << "  * Hora con precio de bolsa mas alto: " << NOMBRES_DIAS[dMaxPrecio]
+             << " a las " << hMaxPrecio << ":00 h (" << maxPrecioVal << " COP/kWh)\n";
+        cout << "  * Ahorro Semanal Logrado: $" << fixed << setprecision(0) << ahorroSemanal
+             << " COP (" << setprecision(1) << porcentajeAhorro << "% de ahorro)\n";
+        cout << "  * Proyeccion de Ahorro Mensual (x4): $" << fixed << setprecision(0) << proyeccionMensual << " COP\n";
+        cout << "  * Consumo registrado en medidor: " << setprecision(2) << medidor.getKWh() << " kWh\n";
+
+
+        cout << "\n USO DE CARGAS DURANTE LA SEMANA \n";
+        for (int i = 0; i < cantidadCargas; ++i) {
+            cout << "  * " << setw(26) << left << cargas[i]->getNombre()
+                 << " -> " << cargas[i]->getHorasUso() << " horas operadas en la semana\n";
+            if (!cargas[i]->esCritica()) {
+                cout << "      Dias que cumplieron el minimo de "
+                     << cargas[i]->getHorasMinimas() << " h: "
+                     << diasConHorasMinimas[i] << "/" << DIAS_SEMANA << "\n";
+                if (diasConHorasMinimas[i] < DIAS_SEMANA) {
+                    cout << "      [ALERTA] No se cumplio el minimo en todos los dias.\n";
+                }
+            }
+        }
+    }
+};
