@@ -345,3 +345,27 @@ public:
         }
 
     }
+
+    
+    void evaluar(int hora, float precio, float nivel) {
+        cout << "\nLectura manual -> hora " << hora << ", precio " << precio
+             << " COP/kWh, embalse " << nivel << " %\n";
+        bool decisiones[MAX_CARGAS] = {};
+        float potenciaPretendida = 0.0f;
+        for (int i = 0; i < cantidadCargas; ++i) {
+            decisiones[i] = cargas[i]->debeEncender(hora, precio, nivel);
+            if (decisiones[i]) {
+                potenciaPretendida += cargas[i]->getPotencia();
+            }
+        }
+        if (potenciaPretendida > POTENCIA_CONTRATADA) {
+            cout << "  [ALERTA POTENCIA] Pretendida (" << potenciaPretendida
+                 << " kW) supera la contratada (" << POTENCIA_CONTRATADA << " kW).\n";
+            aplicarLimitePotencia(decisiones, potenciaPretendida);
+        }
+        for (int i = 0; i < cantidadCargas; ++i) {
+            cout << "  " << setw(26) << left << cargas[i]->getNombre() << right
+                 << (decisiones[i] ? "ENCENDER" : "APLAZAR/APAGAR") << "\n";
+            cargas[i]->establecerEstado(decisiones[i]);
+        }
+    }
