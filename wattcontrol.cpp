@@ -322,3 +322,26 @@ public:
             diasConHorasMinimas[i] = 0;
         }
     }
+
+    
+    void agregarCarga(Carga* carga) {
+        if (cantidadCargas < MAX_CARGAS) {
+            cargas[cantidadCargas++] = carga;
+        }
+    }
+
+
+    void mostrar() const {
+
+
+
+
+        cout << "  Negocio: " << nombre << "\n";
+        cout << "  Responsable: " << responsable << "\n";
+        cout << "  Cargas instaladas:\n";
+        for (int i = 0; i < cantidadCargas; ++i) {
+            cout << "   - " << cargas[i]->getNombre() << " ("
+                 << cargas[i]->getPotencia() << " kW)\n";
+        }
+
+    }
