@@ -1,5 +1,5 @@
 ﻿/*
-* WattControl - Gestor de energia para dueño de un negocio
+* WattControl - Gestor de energia para dueno de un negocio
 * Evidencia de Aprendizaje 3
 * Asignatura: Programacion Orientada a Objetos - IU Digital de Antioquia
 *
@@ -334,8 +334,6 @@ public:
     void mostrar() const {
 
 
-
-
         cout << "  Negocio: " << nombre << "\n";
         cout << "  Responsable: " << responsable << "\n";
         cout << "  Cargas instaladas:\n";
@@ -369,3 +367,89 @@ public:
             cargas[i]->establecerEstado(decisiones[i]);
         }
     }
+    
+
+    void simularSemanaReal(float nivelEmbalse = 50.0f) {
+        semanaSimulada = false;
+        medidor.reiniciar();
+        for (int i = 0; i < cantidadCargas; ++i) {
+            cargas[i]->reiniciarHoras();
+        }
+        for (int i = 0; i < MAX_CARGAS; ++i) {
+            diasConHorasMinimas[i] = 0;
+        }
+
+
+        float potenciaTotalInstalada = 0.0f;
+        for (int i = 0; i < cantidadCargas; ++i) {
+            potenciaTotalInstalada += cargas[i]->getPotencia();
+        }
+
+
+        for (int d = 0; d < DIAS_SEMANA; ++d) {
+            costosDiariosConGestor[d] = 0.0f;
+            costosDiariosSinGestor[d] = 0.0f;
+            int horasUsoDia[MAX_CARGAS] = {};
+
+
+            for (int h = 0; h < HORAS_DIA; ++h) {
+                float precio = mercado->precioHora(d, h);
+
+
+                float costoHoraSinGestor = costo(potenciaTotalInstalada, precio);
+                costosSinGestor[d][h] = costoHoraSinGestor;
+                costosDiariosSinGestor[d] += costoHoraSinGestor;
+
+
+                bool decisiones[MAX_CARGAS] = {};
+                float potenciaPretendida = 0.0f;
+                bool emergencia = precio > PRECIO_ESCASEZ && nivelEmbalse < NIVEL_CRITICO;
+                bool fallaLectura = !emergencia && rand() % FALLA_CADA == 0;
+
+
+                for (int i = 0; i < cantidadCargas; ++i) {
+                    if (emergencia || fallaLectura) {
+                        decisiones[i] = cargas[i]->esCritica();
+                    } else {
+                        decisiones[i] = cargas[i]->debeEncender(h, precio, nivelEmbalse);
+                    }
+                    if (decisiones[i]) {
+                        potenciaPretendida += cargas[i]->getPotencia();
+                    }
+                }
+
+
+                if (potenciaPretendida > POTENCIA_CONTRATADA) {
+                    aplicarLimitePotencia(decisiones, potenciaPretendida);
+                }
+
+
+                float costoHoraConGestor = 0.0f;
+                float potenciaHoraConGestor = 0.0f;
+                for (int i = 0; i < cantidadCargas; ++i) {
+                    if (decisiones[i]) {
+                        cargas[i]->encender();
+                        ++horasUsoDia[i];
+                        potenciaHoraConGestor += cargas[i]->getPotencia();
+                        costoHoraConGestor += cargas[i]->costoHora(precio);
+                    } else {
+                        cargas[i]->apagar();
+                    }
+                }
+                medidor.registrar(potenciaHoraConGestor, precio);
+                costosConGestor[d][h] = costoHoraConGestor;
+                costosDiariosConGestor[d] += costoHoraConGestor;
+            }
+            for (int i = 0; i < cantidadCargas; ++i) {
+                if (!cargas[i]->esCritica() &&
+                    horasUsoDia[i] >= cargas[i]->getHorasMinimas()) {
+                    ++diasConHorasMinimas[i];
+                }
+            }
+        }
+
+
+        semanaSimulada = true;
+        cout << "\n[OK] Simulacion de la semana real completada exitosamente.\n";
+    }
+
